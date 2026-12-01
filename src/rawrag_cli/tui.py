@@ -171,6 +171,12 @@ class RawRAGApp(App):
         self.history: list[tuple[str, str]] = []
 
     def compose(self) -> ComposeResult:
+        """Create and arrange the application's user interface.
+
+        Returns:
+            ComposeResult: Collection of Textual widgets that make up
+                the application interface.
+        """
         yield Static(id="top-tabs")
         yield Static(build_hero_banner(), id="hero-box")
         with ContentSwitcher(id="tab-content", initial="current-feed"):
@@ -182,12 +188,14 @@ class RawRAGApp(App):
         yield Static(id="bottom-bar")
 
     def on_mount(self) -> None:
+        """Initialize the interface when the application starts."""
         self._render_tabs()
         self._render_status_bars()
         self._log_startup_checks()
         self.query_one("#prompt-input", Input).focus()
 
     def _render_tabs(self) -> None:
+        """Render the navigation tabs in the terminal interface."""
         bar = Text()
         for idx, name in enumerate(TABS):
             if idx == self.active_tab_idx:
@@ -198,6 +206,7 @@ class RawRAGApp(App):
         self.query_one("#top-tabs", Static).update(bar)
 
     def _render_status_bars(self) -> None:
+        """Update the repository context and application status bars."""
         repo_str = get_repo_context()
         ctx = Text.from_markup(
             f"[#8b949e]{repo_str}[/]    [dim]Ollama model:[/] [#c9d1d9]{self.model}[/]"
@@ -212,9 +221,24 @@ class RawRAGApp(App):
         )
 
     def _update_index_progress(self, path: Path) -> None:
+        """Display the file currently being indexed.
+
+            Args:
+                path (Path): Path of the file being processed.
+
+        """
         self.query_one("#bottom-bar", Static).update(Text(f"Indexing: {path}", style="#8b949e"))
 
     def _log_startup_checks(self) -> None:
+        """Check for existing index files and display startup information.
+
+            Checks whether the database and vector index files exist.
+            Displays the indexing status and active Ollama model in
+            the current output feed.
+
+            Returns:
+                None
+        """
         feed = self.query_one("#current-feed", RichLog)
         db_exists = Path("rawrag_index.db").exists()
         vec_exists = Path("rawrag_vectors.npy").exists() and Path("vector_ids.json").exists()
@@ -230,9 +254,15 @@ class RawRAGApp(App):
         feed.write(f"[#c9d1d9]• Local LLM target: Ollama ([bold]{self.model}[/])[/]")
 
     def action_next_tab(self) -> None:
+        """ switch to the next navigation tab """
         self._activate_tab((self.active_tab_idx + 1) % len(TABS))
 
     def _activate_tab(self, index: int) -> None:
+        """Activate a selected tab and update its displayed content.
+
+    Args:
+        index (int): Zero-based index of the tab to activate.
+    """
         self.active_tab_idx = index
         self._render_tabs()
         tab_feeds = ("current-feed", "index-feed", "history-feed")
@@ -244,6 +274,8 @@ class RawRAGApp(App):
             self._render_history()
 
     def _render_index_overview(self) -> None:
+        """Display information about the existing index files."""
+
         feed = self.query_one("#index-feed", RichLog)
         feed.clear()
         feed.write("[bold #58a6ff]• Index Overview[/]")
@@ -253,6 +285,7 @@ class RawRAGApp(App):
             feed.write(f"  [#8b949e]└ {fname}: {status}[/]")
 
     def _render_history(self) -> None:
+        """Display the recent query history."""
         feed = self.query_one("#history-feed", RichLog)
         feed.clear()
         feed.write(f"[bold #58a6ff]• Session History ({len(self.history)} queries)[/]")
@@ -261,6 +294,12 @@ class RawRAGApp(App):
 
     @on(Input.Submitted)
     def handle_submit(self, event: Input.Submitted) -> None:
+        """Handle commands and questions submitted through the prompt.
+
+    Args:
+        event (Input.Submitted): Textual input submission event
+            containing the user's entered text.
+    """
         raw = event.value.strip()
         event.input.clear()
         if not raw:
@@ -309,6 +348,11 @@ class RawRAGApp(App):
 
     @work(thread=True)
     def run_indexing_worker(self) -> None:
+        """Run repository indexing in a background worker.
+
+    Returns:
+        None
+    """
         feed = self.query_one("#current-feed", RichLog)
         try:
             file_count = index_directory(
@@ -325,6 +369,19 @@ class RawRAGApp(App):
 
     @work(thread=True)
     def run_query_worker(self, question: str, model: str) -> None:
+        """Process a user question using the RawRAG retrieval pipeline.
+
+        Args:
+            question (str): User's natural language question about
+                the repository.
+            model (str): Name of the Ollama model used to generate
+                the answer.
+
+        Returns:
+            None
+
+
+        """
         feed = self.query_one("#current-feed", RichLog)
         self.call_from_thread(feed.write, "  [#8b949e]└ Retrieving chunks & querying Ollama...[/]")
 
@@ -366,10 +423,25 @@ class RawRAGApp(App):
 
 
 def main() -> None:
+    """Start and run the RawRAG interactive terminal application.
+
+    Returns:
+        None
+    """
     RawRAGApp().run()
 
 
 def _source_from_chunk(chunk: str) -> str:
+    """Extract the source file path from a retrieved code chunk.
+
+    Reads the first line of the chunk and removes the "File: "
+    prefix to obtain the original source file path.
+
+    Args:
+        chunk (str): Retrieved code chunk containing source
+            information in its first line.
+
+    """
     first_line, _, _ = chunk.partition("\n")
     return first_line.removeprefix("File: ")
 
