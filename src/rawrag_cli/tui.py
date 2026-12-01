@@ -30,6 +30,13 @@ version = version  # Use the version from config.py
 
 
 def get_repo_context() -> str:
+    """Get the current repository path and Git branch.
+
+    Retrieves the current working directory and attempts to identify
+    the active Git branch. Displays the path relative to the user's
+    home directory when possible.
+
+    """
     r"""Return '~\path\to\repo [⎇ branch]' matching the Copilot CLI status line."""
     cwd = Path.cwd()
     home = Path.home()
@@ -50,7 +57,14 @@ def get_repo_context() -> str:
 
 
 def build_hero_banner(version: str = version) -> Panel:
-    """Full-width ANSI Shadow header with concise startup help."""
+    """Full-width ANSI Shadow header with concise startup help.
+    Args:
+        version (str): Application version to display.
+            Defaults to the configured version.
+
+    Returns:
+        Panel: Formatted Rich panel containing the application banner.
+    """
     header = print_header(text="RawRAG", font="ansi_shadow", target=None)
     details = Text.from_markup(
         f"[#c9d1d9]RawRAG {version} · Local RAG Agent[/]\n"
@@ -72,6 +86,14 @@ def build_hero_banner(version: str = version) -> Panel:
 
 
 class RawRAGApp(App):
+    """Provide an interactive terminal interface for the RawRAG application.
+
+    Args:
+        active_tab_idx (int): Index of the currently selected tab.
+        model (str): Name of the active Ollama language model.
+        history (list[tuple[str, str]]): Stores user questions and
+            their corresponding generated answers.
+    """
     CSS = """
     Screen {
         background: #0d1117;
@@ -138,6 +160,11 @@ class RawRAGApp(App):
     ]
 
     def __init__(self, model: str = "llama3") -> None:
+        """Initialize the RawRAG terminal application.
+    Args:
+        model (str): Name of the Ollama model to use.
+            Defaults to "llama3".
+    """
         super().__init__()
         self.active_tab_idx = 0
         self.model = model
