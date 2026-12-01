@@ -19,11 +19,27 @@ app = typer.Typer()
 console = Console()
 
 def print_header():
+    """Display the RawRAG CLI application header.
+
+    Generates ASCII art using PyFiglet and prints it to the
+    terminal with Rich styling.
+
+    """
     ascii_art = pyfiglet.figlet_format("RawRAG CLI", font="ansi_shadow")
     console.print(ascii_art, style="bold #D97757")
 
 @app.command()
 def index(directory: str = typer.Argument(".", help="Path to database")):
+    """Index Python files in a directory for semantic code search.
+
+    Recursively finds all Python files in the specified directory,
+    reads their contents, splits them into smaller chunks, generates
+    embeddings, and stores the chunks and vectors.
+
+    Args:
+        directory (str): Path to the directory containing Python files.
+            Defaults to the current working directory.
+    """
     print_header()
     console.print(f"Indexing files in directory: [cyan]{directory}[/cyan]")
 
@@ -56,6 +72,24 @@ def index(directory: str = typer.Argument(".", help="Path to database")):
     
 @app.command()
 def query(question: str):
+    """Search the indexed codebase and generate an AI-powered answer.
+
+    Converts the user's question into an embedding, retrieves the
+    most similar code chunks using vector similarity search, and
+    sends the retrieved context to the Ollama LLM for answer generation.
+
+    Args:
+        question (str): Natural language question about the indexed
+            codebase.
+
+    Returns:
+        None
+
+    Raises:
+        typer.Exit: If no relevant chunks are found or the Ollama
+            service cannot be reached.
+        requests.exceptions.RequestException: If an API request fails.
+    """
     print_header()
 
     with console.status("[bold yellow]Processing your query...[/bold yellow]", spinner="bouncingBar"):
@@ -108,6 +142,14 @@ def query(question: str):
 # Rag-logic
 
 def main() -> None:
+    """Start the RawRAG command-line application.
+
+    Invokes the Typer application to parse command-line arguments
+    and execute the requested command.
+
+    Returns:
+        None
+    """
     app()
 
 if __name__ == "__main__":
