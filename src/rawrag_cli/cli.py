@@ -18,14 +18,16 @@ app = typer.Typer()
 console = Console()
 
 
-def print_header():
-    """Display the RawRAG CLI application header.
-
-    Generates ASCII art using PyFiglet and prints it to the
-    terminal with Rich styling.
-    """
-    ascii_art = pyfiglet.figlet_format("RawRAG CLI", font="ansi_shadow")
-    console.print(ascii_art, style="bold #D97757")
+def print_header(
+    text: str = "RawRAG CLI",
+    font: str = "ansi_shadow",
+    target: Console | None = console,
+) -> Text:
+    """Display the RawRAG CLI application header."""
+    header = Text(pyfiglet.figlet_format(text, font=font), style="bold #D97757")
+    if target is not None:
+        target.print(header)
+    return header
 
 
 @app.command()
